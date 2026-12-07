@@ -60,7 +60,7 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
       ...student,
       results,
       sgpa: sgpaOf(results, plans),
-      failed: results.filter((r) => r.gt === null || r.gt < PASS_MARK).length,
+      failed: results.filter((r) => r.absent || r.gt === null || r.gt < PASS_MARK).length,
     };
   });
 
@@ -111,7 +111,7 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
         'error',
         'no-marks-anywhere',
         `${plural(ghosts.size, 'student')} on the list ${ghosts.size === 1 ? 'has' : 'have'} no marks in any file`,
-        'As it stands they get an F in every course. If they did not sit this exam, take them off the student list; if they did, their ID is probably typed differently in the mark files.',
+        'As it stands they are marked Absent in every course. If they are not part of this exam, take them off the student list; if they sat it, their ID is probably typed differently in the mark files.',
         [...ghosts],
       ),
     );
@@ -150,21 +150,58 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
       }
     }
 
-    // Students with nothing in a file.
+    // Students marked Absent: no final exam mark from either examiner, or no
+    // mark in the viva / internship file.
     const index = plans.indexOf(plan);
+    const isTheory = plan.course.type === 'regular';
+    const allFilesIn = slotsFor(plan.course.type).every((slot) => plan.files[slot]);
+    const absentRows = allFilesIn ? rows.filter((row) => row.results[index].absent && !ghosts.has(row.id)) : [];
+    const absentIds = new Set(absentRows.map((row) => row.id));
+    if (absentRows.length) {
+      issues.push(
+        issue(
+          'warning',
+          'absent',
+          `MIS ${code}: ${plural(absentRows.length, 'student')} marked Absent`,
+          isTheory
+            ? 'Neither examiner has a mark for them, so the letter grade reads "Absent" with grade point 0. If they did sit the exam, their ID is probably mistyped in the examiners\' files.'
+            : `No mark for them in ${plan.files.marks.fileName}, so the letter grade reads "Absent" with grade point 0. If that is wrong, fix the file.`,
+          absentRows.map((row) => row.id),
+        ),
+      );
+      // Not confirmed: an absent student whose continuous marks alone reach the pass mark.
+      const wouldPass = absentRows.filter((row) => row.results[index].gt !== null && row.results[index].gt >= PASS_MARK);
+      if (wouldPass.length) {
+        issues.push(
+          issue(
+            'error',
+            'absent-would-pass',
+            `MIS ${code}: ${plural(wouldPass.length, 'absent student')} would pass on continuous marks alone`,
+            'They are given "Absent" and grade point 0 anyway. The department has not confirmed this case, so check it before publishing.',
+            wouldPass.map((row) => `${row.id}: continuous ${fmtShort(row.results[index].gt)}`),
+          ),
+        );
+      }
+    }
+
+    // A gap in one file only: not an absence, but the blank still counts as zero.
     for (const slot of slotsFor(plan.course.type)) {
       const file = plan.files[slot];
       if (!file) continue;
-      const absent = rows.filter((row) => row.results[index].missing[slot] && !ghosts.has(row.id)).map((row) => row.id);
-      if (absent.length === 0) continue;
-      const what = plan.course.type === 'regular' ? SLOTS[slot].label.toLowerCase() : 'marks';
+      const blank = rows
+        .filter((row) => row.results[index].missing[slot] && !ghosts.has(row.id) && !(absentIds.has(row.id) && slot !== 'continuous'))
+        .map((row) => row.id);
+      if (blank.length === 0) continue;
+      const what = isTheory ? SLOTS[slot].label.toLowerCase() : 'marks';
       issues.push(
         issue(
           'warning',
           'no-marks',
-          `MIS ${code}: ${plural(absent.length, 'student')} ${absent.length === 1 ? 'has' : 'have'} no ${what}`,
-          `Not in ${file.fileName}, or the marks are blank there. Blank counts as zero, so this can fail the course. If the student was absent that is correct; otherwise fix the file.`,
-          absent,
+          `MIS ${code}: ${plural(blank.length, 'student')} ${blank.length === 1 ? 'has' : 'have'} no ${what}`,
+          slot === 'continuous'
+            ? `Not in ${file.fileName}, or the marks are blank there. Blank counts as zero. Check the file.`
+            : `Not in ${file.fileName}, or the mark is blank there, while the other examiner has a mark. The blank counts as zero, which halves the average. Check the file.`,
+          blank,
         ),
       );
     }
@@ -250,6 +287,17 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
 
   /* ---------------- the roster ---------------- */
 
+  if (roster.reordered) {
+    issues.push(
+      issue(
+        'info',
+        'reordered',
+        'The student list was put in ID order',
+        'The sheet runs in ID order, with re-admitted students (IDs from another batch) at the bottom. The list was in a different order.',
+      ),
+    );
+  }
+
   if (roster.extras.length) {
     issues.push(
       issue(
@@ -274,7 +322,7 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
           ? 'No student names yet'
           : `${plural(nameless.length, 'student')} ${nameless.length === 1 ? 'has' : 'have'} no name`,
         nameless.length === rows.length
-          ? 'These mark files only have ID numbers. Add a student list — any Excel file with ID, Name, Registration and Session columns. Last semester\'s result sheet works.'
+          ? 'These mark files only have ID numbers. Add the student list: an Excel file with the columns Student ID, Name of Student, Registration and Session.'
           : 'Add them to the student list, or type the names in the table below.',
         nameless.length === rows.length ? null : nameless,
       ),

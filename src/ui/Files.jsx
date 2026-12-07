@@ -187,7 +187,7 @@ function StudentListRow({ list, result, onChoose, onRemove }) {
     <div className="grid md:grid-cols-[12.5rem_minmax(0,1fr)]" role="row">
       <div className="px-3 py-2.5" role="rowheader">
         <p className="font-semibold">Student list</p>
-        <p className="text-sm leading-snug text-muted">ID, name, registration, session</p>
+        <p className="text-sm leading-snug text-muted">A separate Excel file: who is on the sheet, with name, registration number and session</p>
       </div>
       <div className="border-t border-rule p-1.5 md:border-l md:border-t-0" role="cell">
         {list ? (
@@ -198,7 +198,8 @@ function StudentListRow({ list, result, onChoose, onRemove }) {
                 {list.fileName}
               </p>
               <p className="text-sm text-muted">
-                {plural(list.count, 'student')} — the sheet follows this order
+                {plural(list.count, 'student')}
+                {result.roster.reordered ? ' — put in ID order, re-admitted students at the bottom' : ' — in ID order, re-admitted students at the bottom'}
                 {list.isMainSheet ? ' (taken from an earlier result sheet)' : ''}
               </p>
             </div>
@@ -207,21 +208,66 @@ function StudentListRow({ list, result, onChoose, onRemove }) {
             </button>
           </div>
         ) : (
-          <button type="button" onClick={onChoose} className="slot-empty flex w-full items-center gap-2 rounded-slip border border-dashed border-muted/50 px-2.5 py-2 text-left text-sm hover:border-pen">
-            {result.rows.length > 0 && named === result.rows.length ? (
-              <span className="text-muted">
-                No separate list — names and registration numbers are taken from the mark files that have them.
-              </span>
-            ) : (
-              <span>
-                <span className="font-medium text-warn">Not added.</span>{' '}
+          <div className="space-y-2">
+            <button type="button" onClick={onChoose} className="slot-empty flex w-full items-center gap-2 rounded-slip border border-dashed border-muted/50 px-2.5 py-2 text-left text-sm hover:border-pen">
+              {result.rows.length > 0 && named === result.rows.length ? (
                 <span className="text-muted">
-                  Any Excel file with ID, Name, Registration and Session columns. Last semester's result sheet works.
+                  No separate list — names and registration numbers are taken from the mark files that have them.
                 </span>
-              </span>
-            )}
-          </button>
+              ) : (
+                <span>
+                  <span className="font-medium text-warn">Not added.</span>{' '}
+                  <span className="text-muted">Choose the student list file. It should look like the example below.</span>
+                </span>
+              )}
+            </button>
+            <ListExample />
+          </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** What the student list file should look like. The rows are made up. */
+const LIST_EXAMPLE = {
+  head: ['Student ID', 'Name of Student', 'Registration', 'Session'],
+  rows: [
+    ['12122001', 'FIRST STUDENT', '000016698', '2021-2022'],
+    ['12122002', 'SECOND STUDENT', '000016699', '2021-2022'],
+    ['12022057', 'RE-ADMITTED STUDENT', '000015217', '2020-2021'],
+  ],
+};
+
+function ListExample() {
+  return (
+    <div className="px-1 pb-1 text-sm" data-testid="list-example">
+      <p className="text-muted">
+        One Excel sheet, headings on the first row, one student per row. Put re-admitted students at the bottom.
+      </p>
+      <div className="scroll-thin mt-1.5 overflow-x-auto">
+        <table className="border-collapse font-narrow text-[13px]">
+          <thead>
+            <tr>
+              {LIST_EXAMPLE.head.map((text) => (
+                <th key={text} className="border border-line bg-desk/60 px-2 py-1 text-left font-semibold">
+                  {text}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {LIST_EXAMPLE.rows.map((row) => (
+              <tr key={row[0]}>
+                {row.map((text, i) => (
+                  <td key={i} className="border border-line px-2 py-1 text-muted">
+                    {text}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

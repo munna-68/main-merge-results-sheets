@@ -1,6 +1,7 @@
 import { GRADE_BANDS, legendRows } from '../core/grades.js';
 import { SGPA_COLUMN, columnName, programmeOf } from '../core/scheme.js';
 import { EXAMINER_GAP_SHARE, valueAt } from '../merge/build.js';
+import { ABSENT } from '../merge/compute.js';
 
 /**
  * Write the merged workbook.
@@ -57,8 +58,10 @@ export function formulaPlan(result) {
     }
     const gt = at(columnName('GT_', code));
     const gp = at(columnName('GP_', code));
-    plan.set(columnName('GP_', code), (row) => gradeFormula(gt(row), (b) => b.gp));
-    plan.set(columnName('LG_', code), (row) => gradeFormula(gt(row), (b) => `"${b.lg}"`));
+    // An absent student is "Absent" with no grade point, whatever the total says.
+    const absent = (row) => course.absentTest((other) => at(other)(row));
+    plan.set(columnName('GP_', code), (row) => `IF(${absent(row)},0,${gradeFormula(gt(row), (b) => b.gp)})`);
+    plan.set(columnName('LG_', code), (row) => `IF(${absent(row)},"${ABSENT}",${gradeFormula(gt(row), (b) => `"${b.lg}"`)})`);
     plan.set(columnName('EC_', code), (row) => `${gp(row)}*${course.credit}`);
   }
 
@@ -136,6 +139,13 @@ export async function writeWorkbook(result, { formulas = true } = {}) {
               operator: 'equal',
               formulae: ['"F"'],
               priority: 1,
+              style: { font: { color: { argb: 'FFC00000' }, bold: true } },
+            },
+            {
+              type: 'cellIs',
+              operator: 'equal',
+              formulae: [`"${ABSENT}"`],
+              priority: 2,
               style: { font: { color: { argb: 'FFC00000' }, bold: true } },
             },
           ],

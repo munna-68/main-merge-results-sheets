@@ -109,6 +109,7 @@ export function takeApart(department, prefix = '42') {
           // split the mark over two questions so the app has something to add up
           ...department.students.map((row, i) => {
             const mark = row[col(`F${n}_${s}`)];
+            if (mark === null) return [i + 1, id(row)]; // absent: the row is there, the marks are not
             return [i + 1, id(row), 10, null, mark - 10, null, null, null, mark];
           }),
         ]),

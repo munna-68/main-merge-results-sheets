@@ -19,10 +19,17 @@ import {
  *   Every course    GP, LG from the grade scale;  EC = GP x credit
  *   SGPA            ROUND( sum(GP x credit) / sum(credit), 2 )
  *
- * A blank mark is written as a blank cell but counts as zero, which is what the
- * workbook's formulas do. A student missing from a file therefore gets an F for
- * that course -- and is listed on screen so nobody is failed by accident.
+ * A blank mark is written as a blank cell and counts as zero in the sums, which
+ * is what the workbook's formulas do.
+ *
+ * Absent (confirmed by the department, December 2026): a student with no final
+ * exam mark from either examiner -- or no mark at all in a viva or internship
+ * file -- gets the word "Absent" in the letter-grade column, with grade point
+ * and earned credit 0. A typed 0 is a mark, not an absence. Every such student
+ * is listed on screen so nobody is marked absent by a mistyped ID.
  */
+
+export const ABSENT = 'Absent';
 
 const MID_ORDINAL = (n) =>
   new RegExp(
@@ -99,12 +106,12 @@ export function planCourse({ course, programmeId, files }) {
   const tokens = tokensFor(course.type, programmeId);
   const problems = [];
 
-  const finish = (cells, gt) => {
-    const g = grade(gt);
+  const finish = (cells, gt, absent) => {
+    const g = absent ? { gp: 0, lg: ABSENT } : grade(gt);
     cells[name('GP_')] = g.gp;
     cells[name('EC_')] = round(g.gp * credit, 4);
     cells[name('LG_')] = g.lg;
-    return { gp: g.gp, lg: g.lg };
+    return { gp: g.gp, lg: g.lg, absent };
   };
 
   const notes = [];
@@ -127,6 +134,8 @@ export function planCourse({ course, programmeId, files }) {
       [name('AVG_')]: (ref) => `SUM(${ref(name('F1_'))}:${ref(name('F2_'))})/2`,
       [name('GT_')]: (ref) => `ROUNDUP(SUM(${ref(name('ST_'))},${ref(name('AVG_'))}),0)`,
     };
+    // Absent = neither examiner has a mark. COUNT ignores blank cells.
+    const absentTest = (ref) => `COUNT(${ref(name('F1_'))}:${ref(name('F2_'))})=0`;
 
     const cellsFor = (id) => {
       const cells = Object.fromEntries(base.header.map((h) => [h, null]));
@@ -161,7 +170,8 @@ export function planCourse({ course, programmeId, files }) {
       return {
         cells,
         gt,
-        ...finish(cells, gt),
+        // absent only once an examiner's file is in: a missing file is not an absence
+        ...finish(cells, gt, Boolean(files.first || files.second) && f1 === null && f2 === null),
         over,
         missing: {
           continuous: values.every((v) => v === null),
@@ -172,7 +182,7 @@ export function planCourse({ course, programmeId, files }) {
       };
     };
 
-    return { ...base, formulas, cellsFor };
+    return { ...base, formulas, absentTest, cellsFor };
   }
 
   /* ---------------- viva and internship / thesis ---------------- */
@@ -183,7 +193,17 @@ export function planCourse({ course, programmeId, files }) {
 
   let indexes = null; // which of the file's mark columns feed each output part
   if (file && !file.totalOnly) {
-    if (isViva) {
+    if (isViva && programmeId === 'MBA') {
+      // The MBA viva is one mark out of 100 (confirmed). V1 to V4 stay blank;
+      // they are only there because result-sheet-gen knows a viva by them.
+      if (file.marks.length > 1) {
+        problems.push({
+          code: 'viva-one-mark',
+          title: `MIS ${code}: the MBA viva is one mark out of 100`,
+          detail: `${file.fileName} has ${file.marks.length} mark columns: ${file.marks.map((m) => m.label).join(', ')}. Their sum is used as the viva mark. Check that this is the right file.`,
+        });
+      }
+    } else if (isViva) {
       if (file.marks.length <= VIVA_PARTS.length) indexes = file.marks.map((_, i) => i);
       else {
         notes.push({
@@ -214,6 +234,10 @@ export function planCourse({ course, programmeId, files }) {
           `ROUNDUP(SUM(${ref(partColumns[0])}:${ref(partColumns[partColumns.length - 1])}),0)`,
       }
     : {};
+  // Absent = no part-mark at all, or (with only a total) no total.
+  const absentTest = hasParts
+    ? (ref) => `COUNT(${ref(partColumns[0])}:${ref(partColumns[partColumns.length - 1])})=0`
+    : (ref) => `COUNT(${ref(name('GT_'))})=0`;
 
   const cellsFor = (id) => {
     const cells = Object.fromEntries(base.header.map((h) => [h, null]));
@@ -230,7 +254,7 @@ export function planCourse({ course, programmeId, files }) {
           over.push({ column: partColumns[i], value, max });
         }
       });
-      gt = roundUp(sum(values));
+      if (values.some((v) => v !== null)) gt = roundUp(sum(values));
     } else if (row && row.mark !== null) {
       gt = roundUp(row.mark);
     }
@@ -240,14 +264,14 @@ export function planCourse({ course, programmeId, files }) {
     return {
       cells,
       gt,
-      ...finish(cells, gt),
+      ...finish(cells, gt, Boolean(file) && gt === null),
       over,
       missing: { marks: !row || row.mark === null },
       gap: null,
     };
   };
 
-  return { ...base, formulas, cellsFor, hasParts };
+  return { ...base, formulas, absentTest, cellsFor, hasParts };
 }
 
 export function sgpaOf(results, plans) {

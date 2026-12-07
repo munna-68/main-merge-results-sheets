@@ -67,8 +67,11 @@ user is told; the total is the same either way.
 |---|---|---|
 | block | cannot build | a file is missing |
 | error | needs a tick before download | mark above its maximum, student not on the list, listed student with no marks anywhere, no names, continuous-assessment columns do not match |
-| warning | look before publishing | blank marks, Total disagrees with the parts, duplicate ID, odd registration number |
-| info | for the record | columns ignored, examiners far apart, examiner guessed |
+| warning | look before publishing | students marked Absent, one examiner's mark blank, Total disagrees with the parts, duplicate ID, odd registration number |
+| info | for the record | columns ignored, examiners far apart, examiner guessed, student list put in ID order |
+
+"MBA viva file with several mark columns" and "absent student who would pass on
+continuous marks" are also errors.
 
 ## Rules taken from the department's workbooks
 
@@ -79,19 +82,37 @@ Read out of the formulas in the real 4th Year 2nd Semester result:
 - Grade scale: 80 A+ 4.00, 75 A 3.75, 70 A- 3.50, 65 B+ 3.25, 60 B 3.00, 55 B- 2.75,
   50 C+ 2.50, 45 C 2.25, 40 D 2.00, below 40 F 0.
 - `SGPA = ROUND(sum(GP x credit) / total credit, 2)`.
-- A blank mark behaves as zero.
+- A blank mark behaves as zero in the sums.
+
+## Rules confirmed by the department (7 December 2026)
+
+- **Absent.** A student with no mark from either examiner, or no mark in a viva or
+  internship file, gets `Absent` in `LG_`, with `GP_` and `EC_` 0. A typed 0 is a
+  mark and gets F. Mark cells stay blank. `LG_` is the only course field the PDF app
+  keeps as text, which is why the word goes there. The `GP_` and `LG_` formulas
+  carry the test themselves (`IF(COUNT(F1:F2)=0, ...)`, `COUNT(V1:V4)` or
+  `COUNT(IR:IRD)` for part-marks, `COUNT(GT)` for a total-only file), so Excel
+  does not turn `Absent` back into a grade when it recalculates. One examiner
+  blank is not an absence: the blank counts as zero and is listed as a warning.
+- **MBA viva (5206).** One mark out of 100. It is written to `GT_` as a plain
+  number; `V1` to `V4` are kept as blank columns because the PDF app recognises a
+  viva by them. A file with several mark columns is an error and their sum is used.
+- **Internship (4208) and MBA thesis (5207).** Report 70 + viva 30.
+- **Row order.** `sheetOrder` in `src/merge/roster.js`: the batch with the most
+  students in ID order, then everyone else (re-admitted) in the order given. The
+  batch is the ID without its last three digits. Re-admitted students are not
+  sorted because the department's own sheets do not agree on how.
+- **Names, registration numbers, sessions.** A separate student list file with the
+  headings Student ID, Name of Student, Registration, Session.
+- **Courses and credits.** Set by hand in step 1 when the default is wrong.
+- **Third examiner.** Not handled, by decision. See `docs/third-examiner.md`.
 
 ## Still to be confirmed
 
-1. **Absent students.** Blank cell, counted as zero, grade F, listed as a warning.
-   The department may want "Absent" or "I" (incomplete) printed instead.
-2. **Third examiner.** The department's workbook has a "3RD EXAM CHEECK" sheet. The
-   threshold (20% of the paper is assumed, 12 marks for BBA) and what happens to the
-   mark afterwards are not known. Nothing is recalculated; the pairs are listed.
-3. **Viva parts.** The teacher's trial sheet has one column per year (1st to 4th
-   year), which are written to V1 to V4. Whether each is out of 25 is assumed.
-4. **Row order.** The student list's order is kept, re-admitted students included.
-5. **Course lists and credits** for 1-1, 1-2, 2-1, 2-2, 3-1 and both MBA semesters,
-   and whether a lab course uses the same three files as a theory course.
-6. **Where the names come from.** The app wants a student list, or falls back to
-   mark files that carry names.
+1. **Absent with passing continuous marks.** In MBA continuous assessment is out of
+   60, so an absent student can reach 40 without the final. The app gives `Absent`
+   and grade point 0 and raises an error (`absent-would-pass`) so it is looked at.
+2. **BBA viva parts.** The four yearly marks go to V1 to V4. Whether each is out of
+   25 is not confirmed, so no per-part maximum is enforced, only the total of 100.
+3. **Lab courses.** Whether a lab course uses the same three files as a theory
+   course.

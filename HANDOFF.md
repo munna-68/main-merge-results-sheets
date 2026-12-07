@@ -20,7 +20,7 @@ The old app was deleted and rebuilt in one session. Done and verified:
 
 - New engine: `src/parse`, `src/merge`, `src/core`, `src/write`.
 - New one-page screen: `src/App.jsx`, `src/ui/`.
-- `npm test`: 78 tests pass. `npm run build`: builds.
+- `npm test`: 91 tests pass. `npm run build`: builds.
 - 18 real 3-2 teacher files reproduce the department's published result, all 53
   students, every column.
 - The department's real 4-2 result, split into 20 teacher-style files, is rebuilt
@@ -51,10 +51,19 @@ old files show as deleted and are recoverable from git.
    untracked `reference/` folder hold real students' names, registration numbers
    and marks.
 
-## The open questions, and where each answer lands
+## Answers received 7 December 2026 (all applied)
 
-Current behaviour is a guess in every row. The questions are in
-`teacher-questions-bn.md`, numbered the same way.
+Absent students read `Absent`; MBA viva is one mark out of 100; internship and
+thesis are 70 + 30; rows in ID order with re-admitted students at the bottom; a
+separate student list file; credits set by hand; no third examiner for now
+(`docs/third-examiner.md`). Details are in `project.md`. `test/rules.test.js`
+covers them. What is still open is in `teacher-questions-bn.md`: absent with
+passing continuous marks, BBA viva parts out of 25, lab courses, and the real 4-2
+files.
+
+The table below is the state **before** those answers, kept for the file pointers.
+
+## The questions as first asked, and where each answer landed
 
 | # | Question | Current behaviour | Where to change it |
 |---|---|---|---|
@@ -123,3 +132,4 @@ npx vite-node test/tools/render-pdf.mjs "<merged.xlsx>" "<out.pdf>" 4201 bba 120
 | `test/four-two.test.js` | teacher's trial files, 4-2 round trip, MBA-2 routing, guard rails |
 | `test/workbook.test.js` | formulas recalculated, check sheet, the PDF app's parser (skipped if that repo is absent) |
 | `test/parse.test.js` | parser traps, routing, one-course end to end, semester detection |
+| `test/rules.test.js` | the confirmed rules: absent, MBA viva, row order, the student list layout |

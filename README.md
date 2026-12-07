@@ -47,10 +47,19 @@ named file usually still finds its place, and the app says so when it had to gue
 
 ### The student list
 
-Any sheet with ID, Name, Registration and Session columns. Last semester's result
-workbook works as it is. The sheet follows the order of this list. Without a list,
-names are taken from any mark file that carries them, and the order follows the
-largest file.
+A separate Excel file with one student per row and these headings on the first row:
+
+| Student ID | Name of Student | Registration | Session |
+|---|---|---|---|
+| 12122001 | FIRST STUDENT | 000016698 | 2021-2022 |
+| 12022057 | RE-ADMITTED STUDENT | 000015217 | 2020-2021 |
+
+The app shows the same example next to the upload. Last semester's result workbook
+also works as it is. Without a list, names are taken from any mark file that
+carries them.
+
+Rows run in ID order, with re-admitted students (IDs from another batch) at the
+bottom, in the order the list gives them.
 
 ## What it calculates
 
@@ -59,10 +68,12 @@ Exactly what the department's own result workbook does:
 | | |
 |---|---|
 | Theory course | `ST` = sum of continuous assessment; `AVG` = (1st + 2nd examiner) / 2; `GT` = `ROUNDUP(ST + AVG)` |
-| Viva | `GT` = `ROUNDUP(V1 + V2 + V3 + V4)` |
+| Viva, BBA | `GT` = `ROUNDUP(V1 + V2 + V3 + V4)`, one mark per year |
+| Viva, MBA | one mark out of 100; `V1` to `V4` stay blank |
 | Internship / thesis | `GT` = `ROUNDUP(report + defence)`, report out of 70, defence out of 30 |
 | Every course | `GP` and `LG` from the grade scale; `EC` = `GP` x credit |
 | SGPA | `ROUND(sum of GP x credit / total credit, 2)` |
+| Absent | no mark from either examiner (or none in a viva / internship file): letter grade `Absent`, `GP` and `EC` 0 |
 
 BBA continuous assessment is attendance 5, assignment/presentation 5, two
 mid-semesters of 15 (40), final out of 60. MBA is attendance 5, assignment 10, class
@@ -93,8 +104,15 @@ npm test
 These follow the department's existing workbooks, but nobody has confirmed them as
 the rule. See `project.md`.
 
-- A student with no mark in a file gets a blank cell that counts as zero.
-- Two examiners far apart are only pointed out (12 marks or more for BBA); the plain
-  average is still used. No third-examiner mark is handled.
+- An absent student whose continuous marks alone reach 40 is still given `Absent`
+  and grade point 0. The app stops and asks for a tick when this happens.
+- Whether each of the four BBA viva marks is out of 25.
 - Course lists and credits for semesters other than 3-2, 4-1 and 4-2 are
-  the usual pattern (six 3-credit theory courses) and must be checked on screen.
+  the usual pattern (six 3-credit theory courses). The department's answer is to
+  set them by hand on screen in step 1.
+
+Confirmed on 7 December 2026: absent students read `Absent`; the MBA viva is one
+mark out of 100; internship and MBA thesis are 70 report + 30 viva; rows are in ID
+order with re-admitted students at the bottom; names, registration numbers and
+sessions come from a separate student list file. A third examiner is not handled
+(it almost never happens); `docs/third-examiner.md` has the notes for adding it.

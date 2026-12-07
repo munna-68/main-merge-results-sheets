@@ -113,10 +113,16 @@ describe('3rd Year 2nd Semester — the department\'s published result', () => {
     expect(run.result.rows.length).toBe(53);
   });
 
-  it('keeps the student list\'s own order and numbers the rows 1..n', () => {
+  it('puts the batch in ID order with re-admitted students at the bottom, numbered 1..n', () => {
     const list = run.parsed.find((f) => f.kind === 'students');
-    expect(run.result.rows.map((r) => r.id)).toEqual(list.rows.map((r) => r.id));
+    const ids = run.result.rows.map((r) => r.id);
+    const batch = ids.filter((id) => id.startsWith('12222'));
+    expect(ids.slice(0, batch.length)).toEqual([...batch].sort());
+    expect(ids.slice(batch.length)).toEqual(list.rows.map((r) => r.id).filter((id) => !id.startsWith('12222')));
+    expect(ids.slice(batch.length).length).toBe(4);
     expect(run.result.rows.map((r) => r.sl)).toEqual(list.rows.map((_, i) => i + 1));
+    // this fixture's list has the re-admitted students first, so the user is told
+    expect(run.result.issues.some((i) => i.code === 'reordered')).toBe(true);
   });
 
   it('reads the two Word files exactly like their Excel copies', async () => {

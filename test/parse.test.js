@@ -331,7 +331,8 @@ describe('one theory course, end to end', () => {
     expect(ghost.items).toEqual([String(ids[2])]);
     // ...and is not repeated once per file
     expect(result.issues.filter((i) => i.code === 'no-marks')).toEqual([]);
-    expect(valueAt(result.rows[2], 'LG_4201')).toBe('F');
+    expect(valueAt(result.rows[2], 'LG_4201')).toBe('Absent');
+    expect(result.issues.filter((i) => i.code === 'absent')).toEqual([]);
   });
 
   it('asks for a student list when the mark files carry no names', async () => {

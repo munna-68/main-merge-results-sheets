@@ -104,7 +104,8 @@ export default function Preview({ result, onEdit }) {
                   const value = res.cells[name];
                   const slot = slotOf(name, plan, programmeId);
                   const gap = slot && res.missing[slot] && (value === null || value === undefined);
-                  const failed = (name.startsWith('LG_') && value === 'F') || (name.startsWith('GT_') && res.lg === 'F');
+                  const bad = res.lg === 'F' || res.absent;
+                  const failed = bad && (name.startsWith('LG_') || name.startsWith('GT_'));
                   return (
                     <td
                       key={name}

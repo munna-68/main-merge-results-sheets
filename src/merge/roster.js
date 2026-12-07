@@ -16,13 +16,32 @@ export function formatReg(raw) {
   return String(raw).replace(/\s+/g, '').trim();
 }
 
+/** An ID without its last three digits (the roll number) names the batch: 12122 in 12122001. */
+const batchOf = (id) => String(id).slice(0, -3);
+
+/**
+ * The department's row order (confirmed December 2026): the batch sitting the
+ * exam in ID order, then re-admitted students -- IDs from any other batch -- at
+ * the bottom. The batch with the most students is taken as the one sitting.
+ *
+ * Re-admitted students stay in the order they were given. The department's own
+ * sheets do not sort them one way (3-2 has the newer batch first; the 4-2
+ * student list has 057, 065, 062), so the teacher's order is left alone.
+ */
+export function sheetOrder(ids) {
+  const tally = new Map();
+  ids.forEach((id) => tally.set(batchOf(id), (tally.get(batchOf(id)) ?? 0) + 1));
+  const main = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const current = ids.filter((id) => batchOf(id) === main).sort((a, b) => Number(a) - Number(b));
+  const rest = ids.filter((id) => batchOf(id) !== main);
+  return [...current, ...rest];
+}
+
 /**
  * Who is on the sheet, and in what order.
  *
- * With a student list, the list IS the roster, in its own order -- the
- * department keeps re-admitted students at the bottom and that order is
- * preserved. Without one, the roster is everyone found in the mark files, in
- * the order of the largest file.
+ * With a student list, the list IS the roster. Without one, the roster is
+ * everyone found in the mark files. Either way the rows follow `sheetOrder`.
  *
  * Names, registration numbers and sessions are filled from the student list
  * first, then from any mark file that happens to carry them.
@@ -51,9 +70,12 @@ export function buildRoster({ studentList, markFiles, defaultSession = '', edits
   markFiles.forEach(absorb);
 
   let order;
+  let reordered = false;
   const extras = [];
   if (studentList) {
-    order = studentList.rows.map((row) => row.id);
+    const given = studentList.rows.map((row) => row.id);
+    order = sheetOrder(given);
+    reordered = order.some((id, i) => id !== given[i]);
     const listed = new Set(order);
     const seenIn = new Map();
     for (const file of markFiles) {
@@ -75,6 +97,7 @@ export function buildRoster({ studentList, markFiles, defaultSession = '', edits
         order.push(row.id);
       }
     }
+    order = sheetOrder(order);
   }
 
   const students = order.map((id) => {
@@ -88,5 +111,5 @@ export function buildRoster({ studentList, markFiles, defaultSession = '', edits
     };
   });
 
-  return { students, extras, fromList: Boolean(studentList) };
+  return { students, extras, fromList: Boolean(studentList), reordered };
 }

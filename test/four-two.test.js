@@ -308,7 +308,7 @@ describe('guard rails', () => {
     expect(missing.items[missing.items.length - 1]).toBe('MIS 4208: internship marks');
   });
 
-  it('lists a student who is missing from one file, and counts the blank as zero', async () => {
+  it('marks a student with no internship mark Absent, with grade point 0', async () => {
     const rows = (marks) => [
       [...header, 'Report 70', 'Viva-Voca', 'Total'],
       ...marks.map(([i, a, b]) => [...student(i), a, b, a + b]),
@@ -324,14 +324,17 @@ describe('guard rails', () => {
       termId: '4-2',
       courses: onlyVivaAndInternship,
     });
-    const gap = result.issues.find((i) => i.code === 'no-marks');
+    const gap = result.issues.find((i) => i.code === 'absent');
     expect(gap.title).toContain('MIS 4208');
     expect(gap.items).toEqual(['12122002']);
+    expect(result.issues.filter((i) => i.code === 'no-marks')).toEqual([]);
     const second = result.rows[1];
     expect(valueAt(second, 'IR')).toBeNull();
-    expect(valueAt(second, 'GT_4208')).toBe(0);
-    expect(valueAt(second, 'LG_4208')).toBe('F');
+    expect(valueAt(second, 'GT_4208')).toBeNull();
+    expect(valueAt(second, 'GP_4208')).toBe(0);
+    expect(valueAt(second, 'LG_4208')).toBe('Absent');
     expect(second.sgpa).toBe(2);
+    expect(second.failed).toBe(1);
   });
 });
 
