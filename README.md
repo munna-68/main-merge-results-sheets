@@ -68,7 +68,7 @@ Exactly what the department's own result workbook does:
 | | |
 |---|---|
 | Theory course | `ST` = sum of continuous assessment; `AVG` = (1st + 2nd examiner) / 2; `GT` = `ROUNDUP(ST + AVG)` |
-| Viva, BBA | `GT` = `ROUNDUP(V1 + V2 + V3 + V4)`, one mark per year |
+| Viva, BBA | `GT` = `ROUNDUP(V1 + V2 + V3 + V4)`, one mark per year, each out of 25 |
 | Viva, MBA | one mark out of 100; `V1` to `V4` stay blank |
 | Internship / thesis | `GT` = `ROUNDUP(report + defence)`, report out of 70, defence out of 30 |
 | Every course | `GP` and `LG` from the grade scale; `EC` = `GP` x credit |
@@ -92,7 +92,8 @@ npm test
   published result for all 53 students, every column.
 - The department's real 4th Year 2nd Semester result (61 students, 92 columns) is
   taken apart into 20 teacher-style files and rebuilt cell for cell. The real 4-2
-  continuous and examiner files the teachers submitted have not been tried yet.
+  continuous and examiner files the teachers submitted cannot be shared (they are
+  confidential), so that case is covered only by this rebuilt set.
 - The teacher's own trial viva and internship files give the totals typed in them.
 - Every formula in the downloaded file is recalculated by an independent engine and
   must equal the saved value.
@@ -104,15 +105,13 @@ npm test
 These follow the department's existing workbooks, but nobody has confirmed them as
 the rule. See `project.md`.
 
-- An absent student whose continuous marks alone reach 40 is still given `Absent`
-  and grade point 0. The app stops and asks for a tick when this happens.
-- Whether each of the four BBA viva marks is out of 25.
 - Course lists and credits for semesters other than 3-2, 4-1 and 4-2 are
   the usual pattern (six 3-credit theory courses). The department's answer is to
   set them by hand on screen in step 1.
 
-Confirmed on 7 December 2026: absent students read `Absent`; the MBA viva is one
-mark out of 100; internship and MBA thesis are 70 report + 30 viva; rows are in ID
+Confirmed on 7 December 2026: absent students read `Absent` with grade point 0,
+even when their continuous marks alone reach 40; the four BBA viva marks are out
+of 25 each; the MBA viva is one mark out of 100; internship and MBA thesis are 70 report + 30 viva; rows are in ID
 order with re-admitted students at the bottom; names, registration numbers and
 sessions come from a separate student list file. A third examiner is not handled
 (it almost never happens); `docs/third-examiner.md` has the notes for adding it.

@@ -246,7 +246,9 @@ export function analyseTable(rows) {
       sum: hasMark ? added : null,
       // The figure this file gives for the student: its question marks added
       // up, or the stated total when the file has no breakdown for them.
-      mark: hasMark ? added : stated,
+      // A total of 0 beside question cells that are all blank is an empty row
+      // whose SUM formula shows 0 -- an absent student, not a mark of zero.
+      mark: hasMark ? added : marks.length > 0 && stated === 0 ? null : stated,
       words,
       name: nameCol ? clean(row[nameCol.index]) : '',
       reg: regCol ? row[regCol.index] : null,

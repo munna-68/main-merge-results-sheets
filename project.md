@@ -70,8 +70,7 @@ user is told; the total is the same either way.
 | warning | look before publishing | students marked Absent, one examiner's mark blank, Total disagrees with the parts, duplicate ID, odd registration number |
 | info | for the record | columns ignored, examiners far apart, examiner guessed, student list put in ID order |
 
-"MBA viva file with several mark columns" and "absent student who would pass on
-continuous marks" are also errors.
+An MBA viva file with several mark columns is also an error.
 
 ## Rules taken from the department's workbooks
 
@@ -88,12 +87,18 @@ Read out of the formulas in the real 4th Year 2nd Semester result:
 
 - **Absent.** A student with no mark from either examiner, or no mark in a viva or
   internship file, gets `Absent` in `LG_`, with `GP_` and `EC_` 0. A typed 0 is a
-  mark and gets F. Mark cells stay blank. `LG_` is the only course field the PDF app
+  mark and gets F; a Total of 0 beside question cells that are all blank is an
+  empty row (a SUM of nothing) and counts as no mark. Mark cells stay blank. `LG_` is the only course field the PDF app
   keeps as text, which is why the word goes there. The `GP_` and `LG_` formulas
   carry the test themselves (`IF(COUNT(F1:F2)=0, ...)`, `COUNT(V1:V4)` or
   `COUNT(IR:IRD)` for part-marks, `COUNT(GT)` for a total-only file), so Excel
   does not turn `Absent` back into a grade when it recalculates. One examiner
   blank is not an absence: the blank counts as zero and is listed as a warning.
+- **Absent with passing continuous marks.** Still `Absent`, grade point 0. In MBA
+  continuous assessment is out of 60, so the total can reach 40 without the final;
+  it makes no difference.
+- **BBA viva (4207).** Four marks, one per year, each out of 25
+  (`VIVA_PART_MAX`). A part above 25 is an out-of-range error.
 - **MBA viva (5206).** One mark out of 100. It is written to `GT_` as a plain
   number; `V1` to `V4` are kept as blank columns because the PDF app recognises a
   viva by them. A file with several mark columns is an error and their sum is used.
@@ -109,10 +114,6 @@ Read out of the formulas in the real 4th Year 2nd Semester result:
 
 ## Still to be confirmed
 
-1. **Absent with passing continuous marks.** In MBA continuous assessment is out of
-   60, so an absent student can reach 40 without the final. The app gives `Absent`
-   and grade point 0 and raises an error (`absent-would-pass`) so it is looked at.
-2. **BBA viva parts.** The four yearly marks go to V1 to V4. Whether each is out of
-   25 is not confirmed, so no per-part maximum is enforced, only the total of 100.
-3. **Lab courses.** Whether a lab course uses the same three files as a theory
-   course.
+Nothing is waiting on the department. Lab courses were left open on purpose: the
+department does not think it has any, so a lab course is treated like a theory
+course (three files) until that changes.

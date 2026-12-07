@@ -1,8 +1,8 @@
 # Handoff: result sheet merger
 
 Written 2026-12-07 for a fresh session. Read this, then `README.md` (user guide) and
-`project.md` (how it works). The next message from the user will most likely be the
-teacher's answers to `teacher-questions-bn.md`, pasted or dictated.
+`project.md` (how it works). The first round of the teacher's answers arrived and was
+applied the same day (see "Answers received"). No question is open.
 
 ## What this is
 
@@ -20,7 +20,7 @@ The old app was deleted and rebuilt in one session. Done and verified:
 
 - New engine: `src/parse`, `src/merge`, `src/core`, `src/write`.
 - New one-page screen: `src/App.jsx`, `src/ui/`.
-- `npm test`: 91 tests pass. `npm run build`: builds.
+- `npm test`: 93 tests pass. `npm run build`: builds.
 - 18 real 3-2 teacher files reproduce the department's published result, all 53
   students, every column.
 - The department's real 4-2 result, split into 20 teacher-style files, is rebuilt
@@ -39,13 +39,10 @@ old files show as deleted and are recoverable from git.
 
 ## What is not done
 
-1. **The real 4-2 theory files have never been tried.** The teacher's actual
-   continuous / 1st examiner / 2nd examiner files for 4-2 are the case that failed
-   originally. The user was asked for them. When they arrive: put them in
-   `test/fixtures/4-2/`, run them through the app, and add a test like
-   `test/golden-3-2.test.js`.
-2. **Teacher's answers**, see the next section.
-3. **Commit and deploy.** `.gitignore` lists `.vercel`, so the teacher probably uses
+1. **The real 4-2 theory files will not be tried.** The user said (7 December
+   2026) they cannot be obtained: real result marks are confidential. Do not ask
+   again. The rebuilt 4-2 set in `test/four-two.test.js` is the coverage.
+2. **Commit and deploy.** `.gitignore` lists `.vercel`, so the teacher probably uses
    a deployed copy and still sees the old app. Commit only when the user asks.
    Before committing, ask whether the fixtures should go in: `test/fixtures/` and the
    untracked `reference/` folder hold real students' names, registration numbers
@@ -57,9 +54,9 @@ Absent students read `Absent`; MBA viva is one mark out of 100; internship and
 thesis are 70 + 30; rows in ID order with re-admitted students at the bottom; a
 separate student list file; credits set by hand; no third examiner for now
 (`docs/third-examiner.md`). Details are in `project.md`. `test/rules.test.js`
-covers them. What is still open is in `teacher-questions-bn.md`: absent with
-passing continuous marks, BBA viva parts out of 25, lab courses, and the real 4-2
-files.
+covers them. A second round the same day settled the rest: absent stays Absent
+even with passing continuous marks, BBA viva parts are 25 each, lab courses are
+left alone (the department has none that the user knows of).
 
 The table below is the state **before** those answers, kept for the file pointers.
 
@@ -76,9 +73,9 @@ The table below is the state **before** those answers, kept for the file pointer
 | 7 | Courses and credits per semester; lab courses | Only 3-2, 4-1, 4-2 are checked. Others default to six 3-credit theory courses, editable on screen with a "check this" note | `KNOWN` and `CHECKED_TERMS` in `src/core/scheme.js` |
 | 8 | Request for the real 4-2 files | see "What is not done" | |
 
-After any change to a rule: update the matching test, `README.md` ("Not yet
-confirmed") and `project.md` ("Still to be confirmed"), and remove the answered
-question from `teacher-questions-bn.md`.
+After any change to a rule: update the matching test, `README.md` and `project.md`.
+The question file for the teacher (`teacher-questions-bn.md`) was removed once every
+question was answered; write a new one in simplified Bangla if a rule is unclear.
 
 ## Facts that are easy to get wrong
 

@@ -259,9 +259,11 @@ describe('guard rails', () => {
       termId: '4-2',
       courses: [onlyVivaAndInternship[0]],
     });
-    const problem = result.issues.find((i) => i.code === 'out-of-range');
-    expect(problem.level).toBe('error');
-    expect(problem.title).toContain('GT_4207');
+    const problems = result.issues.filter((i) => i.code === 'out-of-range');
+    expect(problems.every((p) => p.level === 'error')).toBe(true);
+    // each part is over 25, and the total is over 100
+    expect(problems.map((p) => p.title).join(' | ')).toContain('GT_4207');
+    expect(problems.map((p) => p.title).join(' | ')).toContain('V1 outside 0–25');
     expect(result.counts.error).toBeGreaterThan(0);
   });
 

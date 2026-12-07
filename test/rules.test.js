@@ -93,14 +93,13 @@ describe('absent students', () => {
     expect(gap[0].items).toEqual([String(ids[4])]);
   });
 
-  it('lists who was marked absent, and flags the one who would pass on continuous marks', async () => {
+  it('lists who was marked absent; continuous marks of 40 alone still do not pass', async () => {
     const { result } = await run();
     const absent = result.issues.find((i) => i.code === 'absent');
     expect(absent.level).toBe('warning');
     expect(absent.items).toEqual([String(ids[1]), String(ids[2])]);
-    const odd = result.issues.find((i) => i.code === 'absent-would-pass');
-    expect(odd.level).toBe('error');
-    expect(odd.items).toEqual([`${ids[2]}: continuous 40`]);
+    expect(result.counts.error).toBe(0);
+    expect(valueAt(result.rows[2], 'GT_4201')).toBe(40);
     expect(valueAt(result.rows[2], 'GP_4201')).toBe(0);
     expect(valueAt(result.rows[2], 'LG_4201')).toBe('Absent');
   });
@@ -116,6 +115,29 @@ describe('absent students', () => {
     expect(at('GP_4201', 4).v).toBe(0);
     expect(at('F1_4201', 3)).toBeUndefined(); // the mark cells stay blank
     expect(recalculated(buffer)).toEqual([]);
+  });
+
+  it('reads an empty row whose Total formula shows 0 as absent, but a 0 in a totals-only file as a mark', async () => {
+    const two = [12122001, 12122002];
+    const withQuestions = (which) =>
+      examiner('4201', which, [[two[0], 25, 20, 45], [two[1], null, null, 0]]); // SUM of nothing
+    const { result } = await merge({
+      termId: '4-2',
+      courses: theory,
+      files: [studentList(two), continuous('4201', two.map((id) => [id, 4, 4, 10, 10])), withQuestions('1st'), withQuestions('2nd')],
+    });
+    expect(valueAt(result.rows[1], 'F1_4201')).toBeNull();
+    expect(valueAt(result.rows[1], 'LG_4201')).toBe('Absent');
+    expect(result.issues.find((i) => i.code === 'absent').items).toEqual([String(two[1])]);
+
+    const totalsOnly = (which) => fileFromRows(`MIS 4201 ${which} examiner.xlsx`, [['ID', 'Total (60%)'], [two[0], 45], [two[1], 0]]);
+    const typed = await merge({
+      termId: '4-2',
+      courses: theory,
+      files: [studentList(two), continuous('4201', two.map((id) => [id, 4, 4, 10, 10])), totalsOnly('1st'), totalsOnly('2nd')],
+    });
+    expect(valueAt(typed.result.rows[1], 'F1_4201')).toBe(0);
+    expect(valueAt(typed.result.rows[1], 'LG_4201')).toBe('F');
   });
 
   it('does the same for a viva and an internship, with part-marks or only a total', async () => {
@@ -199,6 +221,21 @@ describe('MBA viva: one mark out of 100', () => {
       ],
     });
     expect(['V1', 'V2', 'V3', 'V4', 'GT_4207'].map((c) => valueAt(result.rows[0], c))).toEqual([14, 16, 14, 15, 59]);
+    expect(result.counts.error).toBe(0);
+  });
+
+  it('objects to a BBA viva part above 25', async () => {
+    const { result } = await merge({
+      termId: '4-2',
+      courses: [{ code: '4207', type: 'viva', title: 'Viva-Voce', credit: 3 }],
+      files: [
+        studentList([12122001]),
+        fileFromRows('MIS 4207 Viva.xlsx', [['Student ID', '1st year', '2nd year', '3rd year', '4th year', 'Total'], [12122001, 14, 26, 14, 15, 69]]),
+      ],
+    });
+    const problem = result.issues.find((i) => i.code === 'out-of-range');
+    expect(problem.level).toBe('error');
+    expect(problem.title).toContain('V2 outside 0–25');
   });
 });
 

@@ -164,24 +164,11 @@ export function buildResult({ programmeId, courses, files, studentList = null, m
           'absent',
           `MIS ${code}: ${plural(absentRows.length, 'student')} marked Absent`,
           isTheory
-            ? 'Neither examiner has a mark for them, so the letter grade reads "Absent" with grade point 0. If they did sit the exam, their ID is probably mistyped in the examiners\' files.'
+            ? 'Neither examiner has a mark for them, so the letter grade reads "Absent" with grade point 0, whatever their continuous marks are. If they did sit the exam, their ID is probably mistyped in the examiners\' files.'
             : `No mark for them in ${plan.files.marks.fileName}, so the letter grade reads "Absent" with grade point 0. If that is wrong, fix the file.`,
           absentRows.map((row) => row.id),
         ),
       );
-      // Not confirmed: an absent student whose continuous marks alone reach the pass mark.
-      const wouldPass = absentRows.filter((row) => row.results[index].gt !== null && row.results[index].gt >= PASS_MARK);
-      if (wouldPass.length) {
-        issues.push(
-          issue(
-            'error',
-            'absent-would-pass',
-            `MIS ${code}: ${plural(wouldPass.length, 'absent student')} would pass on continuous marks alone`,
-            'They are given "Absent" and grade point 0 anyway. The department has not confirmed this case, so check it before publishing.',
-            wouldPass.map((row) => `${row.id}: continuous ${fmtShort(row.results[index].gt)}`),
-          ),
-        );
-      }
     }
 
     // A gap in one file only: not an absence, but the blank still counts as zero.

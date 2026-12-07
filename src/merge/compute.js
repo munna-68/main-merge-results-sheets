@@ -3,6 +3,7 @@ import { round, roundUp, sum } from '../core/numbers.js';
 import {
   REPORT_PARTS,
   VIVA_PARTS,
+  VIVA_PART_MAX,
   columnName,
   programmeOf,
   tokensFor,
@@ -189,7 +190,7 @@ export function planCourse({ course, programmeId, files }) {
   const file = files.marks ?? null;
   const isViva = course.type === 'viva';
   const partColumns = isViva ? VIVA_PARTS : REPORT_PARTS.map((p) => p.column);
-  const partMax = isViva ? [] : REPORT_PARTS.map((p) => p.max);
+  const partMax = isViva ? VIVA_PARTS.map(() => VIVA_PART_MAX) : REPORT_PARTS.map((p) => p.max);
 
   let indexes = null; // which of the file's mark columns feed each output part
   if (file && !file.totalOnly) {

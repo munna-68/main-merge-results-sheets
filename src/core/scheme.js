@@ -46,8 +46,9 @@ export const REPORT_PARTS = [
   { column: 'IRD', label: 'Defence / viva', max: 30 },
 ];
 
-/** A viva is recorded as up to four part-marks that add up to 100. */
+/** The BBA viva is four part-marks, one per year, each out of 25 (confirmed). MBA is one mark out of 100. */
 export const VIVA_PARTS = ['V1', 'V2', 'V3', 'V4'];
+export const VIVA_PART_MAX = 25;
 
 export const COURSE_TYPES = {
   regular: { id: 'regular', label: 'Theory course' },
