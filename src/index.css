@@ -7,50 +7,70 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-paper text-ink antialiased;
+    @apply bg-desk text-ink antialiased;
     font-feature-settings: 'tnum' 1;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-ink ring-offset-2 ring-offset-paper;
+    @apply outline-none ring-2 ring-pen ring-offset-2 ring-offset-paper;
+  }
+  ::selection {
+    @apply bg-penbg;
   }
 }
 
 @layer components {
-  .card {
-    @apply rounded-card border border-line bg-paper;
+  .sheet {
+    @apply rounded-slip border border-line bg-paper;
   }
-  .label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-muted;
-  }
-  /* Only <label> gets block: on a <th> it would override the table-cell display
-     and stack the whole header row into the first column. */
-  label.label {
-    @apply block;
-  }
-  .input {
-    @apply w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink
-           placeholder:text-neutral-300 focus:border-ink focus:ring-0;
+  .field {
+    @apply rounded-slip border border-line bg-paper px-2.5 py-1.5 text-sm text-ink
+           placeholder:text-muted/60 hover:border-muted focus:border-pen focus:outline-none;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5
-           text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-neutral-200;
+    @apply inline-flex items-center justify-center gap-2 rounded-slip px-4 py-2 text-sm
+           font-semibold transition-colors disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-ink text-white hover:bg-neutral-700 disabled:hover:bg-neutral-200;
+    @apply btn bg-pen text-white hover:bg-ink disabled:bg-line disabled:text-muted;
   }
   .btn-quiet {
-    @apply btn border border-line bg-paper text-ink hover:bg-neutral-50;
+    @apply btn border border-line bg-paper text-ink hover:border-muted;
+  }
+  .link {
+    @apply font-medium text-pen underline decoration-pen/30 underline-offset-2 hover:decoration-pen;
+  }
+  .chip {
+    @apply rounded-slip border border-line bg-paper px-3 py-1.5 text-sm font-medium text-ink
+           transition-colors hover:border-muted;
+  }
+  .chip-on {
+    @apply border-ink bg-ink text-white hover:border-ink;
   }
 }
 
-/* Slim scrollbars for the wide preview table. */
+/* An empty slot in the register: ruled, waiting for its slip. */
+.slot-empty {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 7px,
+    rgba(19, 26, 43, 0.035) 7px 8px
+  );
+}
+
 .scroll-thin::-webkit-scrollbar {
   height: 10px;
   width: 10px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-neutral-300;
+  @apply rounded-full bg-line;
 }
 .scroll-thin::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

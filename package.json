@@ -13,17 +13,21 @@
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.0.20",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "exceljs": "^4.4.0",
+    "jszip": "^3.10.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@formulajs/formulajs": "^4.6.1",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
     "vite": "^5.4.8",
-    "vitest": "^2.1.1"
+    "vitest": "^2.1.1",
+    "xlsx-calc": "^0.9.2"
   }
 }
