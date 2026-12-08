@@ -1,5 +1,5 @@
 import { grade } from '../core/grades.js';
-import { round, roundUp, sum } from '../core/numbers.js';
+import { round, roundMark, sum } from '../core/numbers.js';
 import {
   REPORT_PARTS,
   VIVA_PARTS,
@@ -14,9 +14,9 @@ import {
  *
  *   Theory course   ST  = sum of the continuous-assessment parts
  *                   AVG = (1st examiner + 2nd examiner) / 2
- *                   GT  = ROUNDUP(ST + AVG)
- *   Viva            GT  = ROUNDUP(V1 + V2 + V3 + V4)
- *   Internship      GT  = ROUNDUP(report + defence)
+ *                   GT  = ROUND(ST + AVG, 0)
+ *   Viva            GT  = ROUND(V1 + V2 + V3 + V4, 0)
+ *   Internship      GT  = ROUND(report + defence, 0)
  *   Every course    GP, LG from the grade scale;  EC = GP x credit
  *   SGPA            ROUND( sum(GP x credit) / sum(credit), 2 )
  *
@@ -133,7 +133,7 @@ export function planCourse({ course, programmeId, files }) {
     const formulas = {
       [name('ST_')]: (ref) => `SUM(${ref(name(`${parts[0].prefix}_`))}:${ref(name(`${parts[parts.length - 1].prefix}_`))})`,
       [name('AVG_')]: (ref) => `SUM(${ref(name('F1_'))}:${ref(name('F2_'))})/2`,
-      [name('GT_')]: (ref) => `ROUNDUP(SUM(${ref(name('ST_'))},${ref(name('AVG_'))}),0)`,
+      [name('GT_')]: (ref) => `ROUND(SUM(${ref(name('ST_'))},${ref(name('AVG_'))}),0)`,
     };
     // Absent = neither examiner has a mark. COUNT ignores blank cells.
     const absentTest = (ref) => `COUNT(${ref(name('F1_'))}:${ref(name('F2_'))})=0`;
@@ -164,7 +164,7 @@ export function planCourse({ course, programmeId, files }) {
 
       const avg = ((f1 ?? 0) + (f2 ?? 0)) / 2;
       cells[name('AVG_')] = avg;
-      const gt = roundUp(st + avg);
+      const gt = roundMark(st + avg);
       cells[name('GT_')] = gt;
       if (gt > 100) over.push({ column: name('GT_'), value: gt, max: 100 });
 
@@ -232,7 +232,7 @@ export function planCourse({ course, programmeId, files }) {
   const formulas = hasParts
     ? {
         [name('GT_')]: (ref) =>
-          `ROUNDUP(SUM(${ref(partColumns[0])}:${ref(partColumns[partColumns.length - 1])}),0)`,
+          `ROUND(SUM(${ref(partColumns[0])}:${ref(partColumns[partColumns.length - 1])}),0)`,
       }
     : {};
   // Absent = no part-mark at all, or (with only a total) no total.
@@ -255,9 +255,9 @@ export function planCourse({ course, programmeId, files }) {
           over.push({ column: partColumns[i], value, max });
         }
       });
-      if (values.some((v) => v !== null)) gt = roundUp(sum(values));
+      if (values.some((v) => v !== null)) gt = roundMark(sum(values));
     } else if (row && row.mark !== null) {
-      gt = roundUp(row.mark);
+      gt = roundMark(row.mark);
     }
     cells[name('GT_')] = gt;
     if (gt !== null && (gt > 100 || gt < 0)) over.push({ column: name('GT_'), value: gt, max: 100 });

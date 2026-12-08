@@ -91,7 +91,7 @@ question was answered; write a new one in simplified Bangla if a rule is unclear
   SUM formula over blank part cells.
 - Registration numbers: a numeric cell is padded to 9 digits; text is kept exactly
   as typed and odd lengths are reported.
-- Grand totals use `ROUNDUP`, taken from the department's own formulas.
+- Grand totals use half-up `ROUND(..., 0)` (`>= 0.5` up, `< 0.5` down).
 
 ## How to check things
 

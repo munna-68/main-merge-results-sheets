@@ -27,18 +27,19 @@ export function toNumber(value) {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Half-up rounding to `places`. */
+/** Half-up rounding (away from zero) to `places`, matching Excel's ROUND. */
 export function round(value, places = 2) {
   const factor = 10 ** places;
-  return Math.round(value * factor + (value >= 0 ? EPSILON : -EPSILON)) / factor;
+  const sign = value < 0 ? -1 : 1;
+  return (sign * Math.floor(Math.abs(value) * factor + 0.5 + EPSILON)) / factor + 0;
 }
 
 /**
- * Excel's ROUNDUP(x, 0) for marks: always up to the next whole mark.
- * The epsilon stops 46.000000000000007 from becoming 47.
+ * Excel's ROUND(x, 0) for marks: >= 0.5 rounds up, < 0.5 rounds down.
+ * The epsilon guards against float dust like 64.49999999999999.
  */
-export function roundUp(value) {
-  return Math.ceil(value - EPSILON) + 0; // + 0 turns -0 into 0
+export function roundMark(value) {
+  return round(value, 0);
 }
 
 /** Sum that treats blanks as zero and cleans float dust. */

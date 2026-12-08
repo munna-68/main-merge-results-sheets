@@ -5,7 +5,8 @@ import * as formulajs from '@formulajs/formulajs';
 import calc from 'xlsx-calc';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { roundUp } from '../src/core/numbers.js';
+import { roundMark } from '../src/core/numbers.js';
+import { valueAt } from '../src/merge/build.js';
 import { CHECK_SHEET, colLetter, writeWorkbook } from '../src/write/workbook.js';
 import { XLSX, fixture, merge, referenceMain, rowsOf, takeApart } from './helpers.js';
 
@@ -119,7 +120,7 @@ describe('the downloaded workbook, 4th Year 2nd Semester', () => {
     const read = (name) => after.get('Main', cellOf(name));
 
     expect(read('AVG_4201')).toBe((f1 + 60) / 2);
-    expect(read('GT_4201')).toBe(roundUp(st + (f1 + 60) / 2));
+    expect(read('GT_4201')).toBe(roundMark(st + (f1 + 60) / 2));
     expect(read('GT_4207')).toBe(0);
     expect(read('GP_4207')).toBe(0);
     expect(read('LG_4207')).toBe('F');
@@ -208,17 +209,19 @@ describe.skipIf(!fs.existsSync(CONSUMER))('read by result-sheet-gen itself', () 
     expect(parsed.structure.inferredProgramType).toBe('bba');
     expect(parsed.structure.usedSgpaFallback).toBe(false);
 
+    const byId = new Map(result.rows.map((r) => [r.id, r]));
     const col = (name) => department.header.indexOf(name);
     for (const student of parsed.students) {
-      const row = department.byId.get(String(student.id));
-      expect(student.name.replace(/\s+/g, ' ')).toBe(String(row[col('Name')]).replace(/\s+/g, ' ').trim());
-      expect(student.sgpa).toBe(row[col('SGPA')]);
+      const deptRow = department.byId.get(String(student.id));
+      const mergedRow = byId.get(String(student.id));
+      expect(student.name.replace(/\s+/g, ' ')).toBe(String(deptRow[col('Name')]).replace(/\s+/g, ' ').trim());
+      expect(student.sgpa).toBe(mergedRow.sgpa);
       student.courses.forEach((course, i) => {
-        const s = `0${i + 1}`;
-        expect(course.grandTotal, `${student.id} course ${i + 1}`).toBe(row[col(`GT_${s}`)]);
-        expect(course.letterGrade).toBe(row[col(`LG_${s}`)]);
-        expect(course.gradePoint).toBe(row[col(`GP_${s}`)]);
-        expect(course.earnedCredit).toBe(row[col(`EC_${s}`)]);
+        const code = `420${i + 1}`;
+        expect(course.grandTotal, `${student.id} course ${i + 1}`).toBe(valueAt(mergedRow, `GT_${code}`));
+        expect(course.letterGrade).toBe(valueAt(mergedRow, `LG_${code}`));
+        expect(course.gradePoint).toBe(valueAt(mergedRow, `GP_${code}`));
+        expect(course.earnedCredit).toBe(valueAt(mergedRow, `EC_${code}`));
       });
     }
   });

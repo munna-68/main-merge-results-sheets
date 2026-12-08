@@ -76,8 +76,8 @@ An MBA viva file with several mark columns is also an error.
 
 Read out of the formulas in the real 4th Year 2nd Semester result:
 
-- `GT = ROUNDUP(SUM(ST, AVG), 0)` for theory, `ROUNDUP(SUM(V1:V4), 0)` for the
-  viva, `ROUNDUP(SUM(IR:IRD), 0)` for the internship.
+- `GT = ROUND(SUM(ST, AVG), 0)` for theory, `ROUND(SUM(V1:V4), 0)` for the
+  viva, `ROUND(SUM(IR:IRD), 0)` for the internship (half-up: `>= 0.5` rounds up, `< 0.5` rounds down).
 - Grade scale: 80 A+ 4.00, 75 A 3.75, 70 A- 3.50, 65 B+ 3.25, 60 B 3.00, 55 B- 2.75,
   50 C+ 2.50, 45 C 2.25, 40 D 2.00, below 40 F 0.
 - `SGPA = ROUND(sum(GP x credit) / total credit, 2)`.

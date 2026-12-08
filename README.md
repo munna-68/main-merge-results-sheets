@@ -67,10 +67,10 @@ Exactly what the department's own result workbook does:
 
 | | |
 |---|---|
-| Theory course | `ST` = sum of continuous assessment; `AVG` = (1st + 2nd examiner) / 2; `GT` = `ROUNDUP(ST + AVG)` |
-| Viva, BBA | `GT` = `ROUNDUP(V1 + V2 + V3 + V4)`, one mark per year, each out of 25 |
-| Viva, MBA | one mark out of 100; `V1` to `V4` stay blank |
-| Internship / thesis | `GT` = `ROUNDUP(report + defence)`, report out of 70, defence out of 30 |
+| Theory course | `ST` = sum of continuous assessment; `AVG` = (1st + 2nd examiner) / 2; `GT` = `ROUND(ST + AVG, 0)` (half-up: ≥ 0.5 up, < 0.5 down) |
+| Viva, BBA | `GT` = `ROUND(V1 + V2 + V3 + V4, 0)`, one mark per year, each out of 25 |
+| Viva, MBA | one mark out of 100 (`ROUND(..., 0)`); `V1` to `V4` stay blank |
+| Internship / thesis | `GT` = `ROUND(report + defence, 0)`, report out of 70, defence out of 30 |
 | Every course | `GP` and `LG` from the grade scale; `EC` = `GP` x credit |
 | SGPA | `ROUND(sum of GP x credit / total credit, 2)` |
 | Absent | no mark from either examiner (or none in a viva / internship file): letter grade `Absent`, `GP` and `EC` 0 |

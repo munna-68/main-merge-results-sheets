@@ -2,6 +2,8 @@ import fs from 'node:fs';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { grade } from '../src/core/grades.js';
+import { round, roundMark } from '../src/core/numbers.js';
 import { valueAt } from '../src/merge/build.js';
 import { fileFromPath, fileFromRows, fixture, merge, referenceMain, takeApart, writeAndRead } from './helpers.js';
 
@@ -77,8 +79,8 @@ describe('the teacher\'s own viva and internship files', () => {
     expect(internship.mismatches).toEqual([]);
     expect(run.result.rows.length).toBe(59);
     for (const r of run.result.rows) {
-      expect(valueAt(r, 'GT_4207')).toBe(Math.ceil(viva.byId.get(r.id).stated - 1e-9));
-      expect(valueAt(r, 'GT_4208')).toBe(Math.ceil(internship.byId.get(r.id).stated - 1e-9));
+      expect(valueAt(r, 'GT_4207')).toBe(roundMark(viva.byId.get(r.id).stated));
+      expect(valueAt(r, 'GT_4208')).toBe(roundMark(internship.byId.get(r.id).stated));
       expect(valueAt(r, 'GT_4207')).toBeLessThanOrEqual(100);
       expect(valueAt(r, 'GT_4208')).toBeLessThanOrEqual(100);
     }
@@ -109,9 +111,9 @@ describe('the teacher\'s own viva and internship files', () => {
       'IR', 'IRD', 'GT_4208', 'GP_4208', 'EC_4208', 'LG_4208',
       'SGPA',
     ]);
-    expect(at('GT_4207', 2).f).toBe('ROUNDUP(SUM(F2:I2),0)');
+    expect(at('GT_4207', 2).f).toBe('ROUND(SUM(F2:I2),0)');
     expect(at('GT_4207', 2).v).toBe(59);
-    expect(at('GT_4208', 2).f).toBe('ROUNDUP(SUM(N2:O2),0)');
+    expect(at('GT_4208', 2).f).toBe('ROUND(SUM(N2:O2),0)');
     expect(at('GT_4208', 2).v).toBe(42);
     expect(at('EC_4207', 2).f).toBe('K2*3');
     expect(at('SGPA', 2).f).toBe('ROUND((K2*3+Q2*3)/6,2)');
@@ -201,26 +203,47 @@ describe('the department\'s real 4-2 result, taken apart and merged again', () =
     expect(new Set(run.result.rows.map((r) => r.session))).toEqual(new Set(['2020-2021']));
   });
 
-  it('rebuilds every cell of the department\'s Main sheet', async () => {
+  it('rebuilds every cell of the department\'s Main sheet with half-up GT rounding', async () => {
     const { rows } = await writeAndRead(run.result);
     const header = rows[0];
     const referenceName = (name) => name.replace(/_42(\d\d)$/, '_$1');
     expect(header.map(referenceName)).toEqual(department.header.filter(Boolean));
+
+    const deptCol = (name) => department.header.indexOf(name);
+    const num = (expected, name) => Number(expected[deptCol(name)] ?? 0);
+    const expectedGt = (expected, suffix) => {
+      if (suffix === '07') return roundMark(num(expected, 'V1') + num(expected, 'V2') + num(expected, 'V3') + num(expected, 'V4'));
+      if (suffix === '08') return roundMark(num(expected, 'IR') + num(expected, 'IRD'));
+      return roundMark(num(expected, `ST_${suffix}`) + num(expected, `AVG_${suffix}`));
+    };
 
     const differences = [];
     let compared = 0;
     rows.slice(1).forEach((row) => {
       if (!(Number(row[1]) > 0)) return;
       const expected = department.byId.get(String(row[1]));
+      const expectedSgpa = round(
+        ['01', '02', '03', '04', '05', '06', '07', '08'].reduce((acc, s) => acc + grade(expectedGt(expected, s)).gp * 3, 0) / 24,
+        2,
+      );
       header.forEach((name, c) => {
-        const want = expected[department.header.indexOf(referenceName(name))];
+        const ref = referenceName(name);
+        let want = expected[deptCol(ref)];
+        const m = /^(GT|GP|EC|LG)_(\d\d)$/.exec(ref);
+        if (m) {
+          const gt = expectedGt(expected, m[2]);
+          const g = grade(gt);
+          want = m[1] === 'GT' ? gt : m[1] === 'GP' ? g.gp : m[1] === 'EC' ? round(g.gp * 3, 4) : g.lg;
+        } else if (ref === 'SGPA') {
+          want = expectedSgpa;
+        }
         const got = row[c];
         compared += 1;
         const same =
           typeof want === 'number' && typeof got === 'number'
             ? Math.abs(want - got) < 1e-6
             : squeeze(want) === squeeze(got); // the department's sheet has a few double spaces in names
-        if (!same) differences.push(`${row[1]} ${name}: department ${want}, ours ${got}`);
+        if (!same) differences.push(`${row[1]} ${name}: expected ${want}, ours ${got}`);
       });
     });
     expect(differences).toEqual([]);

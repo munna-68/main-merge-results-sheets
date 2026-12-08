@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeId, roundUp, toNumber } from '../src/core/numbers.js';
+import { normalizeId, roundMark, toNumber } from '../src/core/numbers.js';
 import { defaultCourses, isCourseCode } from '../src/core/scheme.js';
 import { valueAt } from '../src/merge/build.js';
 import { mapComponents } from '../src/merge/compute.js';
@@ -21,12 +21,15 @@ describe('numbers', () => {
     expect(toNumber('')).toBeNull();
   });
 
-  it('rounds up like Excel\'s ROUNDUP, without being fooled by float dust', () => {
-    expect(roundUp(56.5)).toBe(57);
-    expect(roundUp(56)).toBe(56);
-    expect(roundUp(56.01)).toBe(57);
-    expect(roundUp(46.000000000000007)).toBe(46);
-    expect(Object.is(roundUp(0), 0)).toBe(true);
+  it('rounds half-up like Excel\'s ROUND(x, 0), without being fooled by float dust', () => {
+    expect(roundMark(64.5)).toBe(65);
+    expect(roundMark(64.75)).toBe(65);
+    expect(roundMark(64.25)).toBe(64);
+    expect(roundMark(64.49)).toBe(64);
+    expect(roundMark(64)).toBe(64);
+    expect(roundMark(64.49999999999999)).toBe(65);
+    expect(roundMark(46.000000000000007)).toBe(46);
+    expect(Object.is(roundMark(0), 0)).toBe(true);
   });
 
   it('accepts student IDs as numbers or text, and nothing else', () => {
@@ -284,6 +287,41 @@ describe('one theory course, end to end', () => {
     expect(result.counts.error).toBe(0);
   });
 
+  it('rounds fractional grand totals half-up: < 0.5 down, >= 0.5 up', async () => {
+    const three = fileFromRows('students.xlsx', [
+      ['ID', 'Name', 'Reg', 'Session'],
+      [ids[0], 'Below Half', '000016698', '2021-2022'],
+      [ids[1], 'At Half', '000016699', '2021-2022'],
+      [ids[2], 'Above Half', '000016700', '2021-2022'],
+    ]);
+    const { result } = await merge({
+      files: [
+        three,
+        continuous('4201', [
+          [ids[0], 5, 5, 10, 10], // ST = 30
+          [ids[1], 5, 5, 10, 10], // ST = 30
+          [ids[2], 5, 5, 10, 10], // ST = 30
+        ]),
+        examiner('MIS 4201 1st examiner.xlsx', [
+          [ids[0], 20, 14], // 34
+          [ids[1], 20, 14], // 34
+          [ids[2], 20, 15], // 35
+        ]),
+        examiner('MIS 4201 2nd examiner.xlsx', [
+          [ids[0], 20, 14.5], // 34.5 -> AVG = 34.25 -> 64.25 -> 64 (B)
+          [ids[1], 20, 15], // 35 -> AVG = 34.5 -> 64.5 -> 65 (B+)
+          [ids[2], 20, 14.5], // 34.5 -> AVG = 34.75 -> 64.75 -> 65 (B+)
+        ]),
+      ],
+      termId: '4-2',
+      courses: oneCourse,
+    });
+    const [below, at, above] = result.rows;
+    expect([valueAt(below, 'AVG_4201'), valueAt(below, 'GT_4201'), valueAt(below, 'LG_4201')]).toEqual([34.25, 64, 'B']);
+    expect([valueAt(at, 'AVG_4201'), valueAt(at, 'GT_4201'), valueAt(at, 'LG_4201')]).toEqual([34.5, 65, 'B+']);
+    expect([valueAt(above, 'AVG_4201'), valueAt(above, 'GT_4201'), valueAt(above, 'LG_4201')]).toEqual([34.75, 65, 'B+']);
+  });
+
   it('pads a registration number that Excel stored as a number', async () => {
     const { result } = await merge({ files: files(), termId: '4-2', courses: oneCourse });
     expect(result.rows.map((r) => r.reg)).toEqual(['000016698', '000016699']);
@@ -421,7 +459,7 @@ describe('MBA', () => {
     const row = result.rows[0];
     expect(valueAt(row, 'ST_5101')).toBe(47);
     expect(valueAt(row, 'AVG_5101')).toBe(29.25);
-    expect(valueAt(row, 'GT_5101')).toBe(77);
+    expect(valueAt(row, 'GT_5101')).toBe(76);
     expect(valueAt(row, 'LG_5101')).toBe('A');
     expect(result.counts.error).toBe(0);
   });

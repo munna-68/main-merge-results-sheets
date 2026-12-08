@@ -2,6 +2,8 @@ import fs from 'node:fs';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { grade } from '../src/core/grades.js';
+import { round, roundMark } from '../src/core/numbers.js';
 import { valueAt } from '../src/merge/build.js';
 import { fileFromPath, fixture, merge, referenceMain, writeAndRead } from './helpers.js';
 
@@ -81,11 +83,15 @@ describe('3rd Year 2nd Semester — the department\'s published result', () => {
     expect(codes).toContain('total-doubled'); // =SUM(B:O) beside the real total
   });
 
-  it('matches the published workbook for every student, course and column', async () => {
+  it('matches the published workbook for every student, course and column (with half-up GT rounding)', async () => {
     const { rows } = await writeAndRead(run.result);
     const header = rows[0];
     const idCol = header.indexOf('Student Id');
     expect(header.map(referenceName)).toEqual(golden.header.filter(Boolean));
+
+    const gCol = (name) => golden.header.indexOf(name);
+    const expectedGt = (expected, suffix) =>
+      roundMark(Number(expected[gCol(`ST_${suffix}`)] ?? 0) + Number(expected[gCol(`AVG_${suffix}`)] ?? 0));
 
     let compared = 0;
     const differences = [];
@@ -94,17 +100,30 @@ describe('3rd Year 2nd Semester — the department\'s published result', () => {
       const id = String(row[idCol]);
       const expected = golden.byId.get(id);
       expect(expected, `student ${id} is in the published workbook`).toBeTruthy();
+      const expectedSgpa = round(
+        ['01', '02', '03', '04', '05', '06'].reduce((acc, s) => acc + grade(expectedGt(expected, s)).gp * 3, 0) / 18,
+        2,
+      );
       header.forEach((name, c) => {
         if (name === 'SL No') return; // the published file is in a different row order
         if (name === 'Session' && id === '12222062') return; // .xls says 2021-2022, the signed sheet 2022-2023
-        const want = expected[golden.header.indexOf(referenceName(name))];
+        const ref = referenceName(name);
+        let want = expected[gCol(ref)];
+        const m = /^(GT|GP|EC|LG)_(\d\d)$/.exec(ref);
+        if (m) {
+          const gt = expectedGt(expected, m[2]);
+          const g = grade(gt);
+          want = m[1] === 'GT' ? gt : m[1] === 'GP' ? g.gp : m[1] === 'EC' ? round(g.gp * 3, 4) : g.lg;
+        } else if (ref === 'SGPA') {
+          want = expectedSgpa;
+        }
         const got = row[c];
         compared += 1;
         const same =
           typeof want === 'number' && typeof got === 'number'
             ? Math.abs(want - got) < 1e-6
             : String(want ?? '').trim() === String(got ?? '').trim();
-        if (!same) differences.push(`${id} ${name}: published ${want}, ours ${got}`);
+        if (!same) differences.push(`${id} ${name}: expected ${want}, ours ${got}`);
       });
     }
     expect(differences).toEqual([]);
